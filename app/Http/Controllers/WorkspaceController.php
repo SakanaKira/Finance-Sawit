@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Receipt;
+use Illuminate\Database\Eloquent\Collection;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class WorkspaceController extends Controller
+{
+    public function __invoke(string $section = 'dashboard'): Response
+    {
+        $receipts = Receipt::query()->orderByDesc('date')->orderByDesc('id')->get();
+
+        return Inertia::render('Workspace', [
+            'section' => $section,
+            'receipts' => $receipts,
+            'summary' => $this->summarize($receipts),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function summarize(Collection $receipts): array
+    {
+        $cashIn = 0;
+        $cashOut = 0;
+        $stock = [];
+        $monthly = [];
+        foreach ($receipts as $receipt) {
+            $income = $receipt->paid && $receipt->type === 'Pemasukan' ? $receipt->amount : 0;
+            $expense = $receipt->paid && in_array($receipt->type, ['Pengeluaran', 'Pembelian', 'Kasbon'], true) ? $receipt->amount : 0;
+            $cashIn += $income;
+            $cashOut += $expense;
+            $month = $receipt->date->format('Y-m');
+            $monthly[$month] ??= ['income' => 0, 'expense' => 0, 'kasbon' => 0];
+            $monthly[$month]['income'] += $income;
+            $monthly[$month]['expense'] += $expense;
+            $monthly[$month]['kasbon'] += $receipt->type === 'Kasbon' ? $receipt->amount : 0;
+
+            if (in_array($receipt->type, ['Pembelian', 'Persediaan'], true)) {
+                $key = mb_strtolower(trim($receipt->item)).'|'.mb_strtolower(trim($receipt->unit));
+                $stock[$key] ??= ['item' => $receipt->item, 'unit' => $receipt->unit, 'quantity' => 0];
+                $direction = $receipt->type === 'Pembelian' || $receipt->movement === 'in' ? 1 : -1;
+                $stock[$key]['quantity'] += $direction * (float) $receipt->quantity;
+            }
+        }
+
+        return ['cashIn' => $cashIn, 'cashOut' => $cashOut, 'stock' => array_values($stock), 'monthly' => $monthly];
+    }
+}
