@@ -7,10 +7,13 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', WorkspaceController::class)->name('dashboard');
 
 Route::get('/{section}', WorkspaceController::class)
-    ->whereIn('section', ['nota', 'scan', 'keuangan', 'kasbon', 'pembelian', 'panen', 'persediaan', 'laporan', 'pengguna', 'pengaturan'])
+    ->whereIn('section', ['nota', 'scan', 'manajemen-keuangan', 'keuangan', 'kasbon', 'pembelian', 'panen', 'persediaan', 'laporan', 'pengguna', 'pengaturan'])
     ->name('workspace');
 
 Route::post('/receipts', [ReceiptController::class, 'store'])->name('receipts.store');
 Route::put('/receipts/{receipt}', [ReceiptController::class, 'update'])->name('receipts.update');
 Route::delete('/receipts/{receipt}', [ReceiptController::class, 'destroy'])->name('receipts.destroy');
 Route::get('/receipts/{receipt}/image', [ReceiptController::class, 'image'])->name('receipts.image');
+
+Route::patch('/receipts/{receipt}/record-finance', [ReceiptController::class, 'recordFinance'])->name('receipts.record-finance');
+Route::patch('/receipts/{receipt}/remove-finance', [ReceiptController::class, 'removeFinance'])->name('receipts.remove-finance');

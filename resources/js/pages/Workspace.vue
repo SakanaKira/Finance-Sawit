@@ -8,6 +8,8 @@ import Notes from './Notes.vue';
 import Scan from './Scan.vue';
 import Reports from './Reports.vue';
 import Operations from './Operations.vue';
+import Finance from './Finance.vue';
+import FinanceManagement from './FinanceManagement.vue';
 const props = defineProps({ section: String, receipts: Array, summary: Object });
 watch(() => props.receipts, (receipts) => { records.splice(0, records.length, ...(receipts || [])); }, { immediate: true });
 watch(() => props.summary, value => { if (value) Object.assign(summary, value); }, { immediate:true });
@@ -24,6 +26,8 @@ function toggle() {
         <div class="main-shell"><AppHeader @toggle="toggle" /><main class="content">
             <Dashboard v-if="section === 'dashboard'" />
             <Notes v-else-if="section === 'nota'" />
+            <FinanceManagement v-else-if="section === 'manajemen-keuangan'" />
+            <Finance v-else-if="section === 'keuangan'" />
             <Scan v-else-if="section === 'scan'" />
             <Reports v-else-if="section === 'laporan'" />
             <Operations v-else :key="section" :section="section" />

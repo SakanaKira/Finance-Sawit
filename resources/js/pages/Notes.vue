@@ -1,17 +1,19 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import { submitReceipt } from '../receipts';
 import { records, types, money } from '../demo';
 import AppIcon from '../components/AppIcon.vue';
 import AppModal from '../components/AppModal.vue';
 import ReceiptTable from '../components/ReceiptTable.vue';
 import ReceiptForm from '../components/ReceiptForm.vue';
-const search = ref('');
+import ReceiptDetail from '../components/ReceiptDetail.vue';
+const search = ref(new URL(usePage().url, 'http://localhost').searchParams.get('cari') || '');
 const type = ref('');
 const date = ref('');
 const page = ref(1);
 const modal = ref('');
+const detail = ref(null);
 const errors = ref({});
 const current = ref(null);
 const upload = ref(null);
@@ -25,11 +27,12 @@ const blank = () => ({ date:'2025-10-28', type:'Pengeluaran', party:'', descript
 function open(action, row = null) {
     errors.value = {};
     current.value = row ? { ...row } : { ...blank(), paid:true };
+    if (action === 'Detail') { detail.value = row; modal.value = ''; return; }
     modal.value = action;
 }
 function save(form) {
     submitReceipt(form, {
-        onSuccess: () => { modal.value = ''; errors.value = {}; },
+        onSuccess: () => { if (modal.value === 'Edit' && detail.value) detail.value = records.find(r => r.id === current.value.id) || null; modal.value = ''; errors.value = {}; },
         onError: value => errors.value = value,
     }, modal.value === 'Edit' ? current.value.id : null);
 }
@@ -56,6 +59,8 @@ function exportWord() {
 }
 </script>
 <template>
+    <ReceiptDetail v-if="detail" :receipt="detail" @back="detail = null" @edit="open('Edit', detail)" />
+    <template v-else>
     <div class="page-heading"><div><div class="eyebrow"><span></span> DOKUMEN KEBUN</div><h1>Manajemen Nota</h1><p>Kelola dan tinjau seluruh nota operasional kebun.</p></div></div>
     <section class="panel">
         <div class="toolbar"><button class="primary" @click="open('Tambah Nota')"><AppIcon name="plus" :size="17"/> Tambah Nota</button><button class="secondary" @click="upload.click()"><AppIcon name="upload" :size="17"/> Upload Foto</button><a class="secondary" href="/scan"><AppIcon name="scan" :size="17"/> Scan OCR</a><button class="secondary" @click="exportWord"><AppIcon name="report" :size="17"/> Ekspor Word</button></div>
@@ -64,9 +69,10 @@ function exportWord() {
         <ReceiptTable :rows="rows" actions @action="open" />
         <div class="pagination"><span>{{ filtered.length }} nota · Halaman {{ page }} dari {{ pages }}</span><div class="flex gap-2"><button class="secondary" :disabled="page === 1" @click="page--">Sebelumnya</button><button class="secondary" :disabled="page === pages" @click="page++">Berikutnya</button></div></div>
     </section>
+    </template>
     <AppModal v-if="modal" :title="modal" @close="modal = ''">
         <ReceiptForm v-if="modal === 'Edit' || modal === 'Tambah Nota'" :initial="current" :errors="errors" @save="save" @cancel="modal = ''" />
-        <div v-else-if="modal === 'Detail'" class="detail"><img v-if="current.image" :src="current.image" alt="Foto nota"><p v-for="[label,value] in [['Nomor',current.number],['Tanggal',current.date],['Jenis',current.type],['Pihak',current.party],['Keterangan',current.description],['Nominal',money(current.amount)]]" :key="label"><b>{{ label }}</b><span>{{ value }}</span></p></div>
+        <div v-else-if="modal === 'Detail'" class="detail"><img v-if="current.image" :src="current.image" alt="Foto nota"><p v-for="[label,value] in [['Nomor',current.number],['Tanggal',current.date],['Jenis',current.type],['Pihak',current.party],['Keterangan',current.description],['Nominal',money(current.amount)]]" :key="label"><b>{{ label }}</b><span>{{ value }}</span></p><div class="form-actions"><button class="primary" @click="modal = 'Edit'">Edit nota</button></div></div>
         <div v-else><p v-if="Object.keys(errors).length" style="color:#b64638">{{ Object.values(errors).join(" ") }}</p><p>Hapus nota {{ current.number }} dari data contoh?</p><div class="form-actions"><button class="secondary" @click="modal = ''">Batal</button><button class="danger" @click="remove">Hapus</button></div></div>
     </AppModal>
 </template>

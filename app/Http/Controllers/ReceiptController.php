@@ -38,6 +38,21 @@ class ReceiptController extends Controller
         return back();
     }
 
+    public function recordFinance(Receipt $receipt): RedirectResponse
+    {
+        abort_unless(in_array($receipt->type, ['Pemasukan', 'Pengeluaran', 'Pembelian', 'Kasbon'], true), 422);
+        $receipt->update(['financial_recorded' => true]);
+
+        return back();
+    }
+
+    public function removeFinance(Receipt $receipt): RedirectResponse
+    {
+        $receipt->update(['financial_recorded' => false]);
+
+        return back();
+    }
+
     public function image(Receipt $receipt): StreamedResponse
     {
         abort_unless($receipt->image_path && Storage::disk('local')->exists($receipt->image_path), 404);
@@ -47,37 +62,62 @@ class ReceiptController extends Controller
 
     private function saveReceipt(StoreReceiptRequest $request, Receipt $receipt): void
     {
-        $data = $request->safe()->except('photo');
+        $data = $request->safe()->except(['photo', 'source']);
         $data['amount'] = (int) ($data['amount'] ?? 0);
+        $data['financial_recorded'] = $data['financial_recorded'] ?? ($receipt->exists ? $receipt->financial_recorded : false);
         $data['paid'] = in_array($data['type'], ['Pembelian', 'Kasbon'], true) ? ($data['paid'] ?? true) : true;
-        $data['item'] = in_array($data['type'], ['Pembelian', 'Persediaan'], true) ? trim($data['item']) : null;
-        $data['quantity'] = in_array($data['type'], ['Pembelian', 'Persediaan', 'Panen'], true) ? $data['quantity'] : null;
-        $data['unit'] = $data['quantity'] !== null ? trim($data['unit']) : null;
+        $data['has_goods'] = in_array($data['type'], ['Persediaan', 'Kasbon Barang'], true) || ($data['type'] === 'Pembelian' && $request->boolean('has_goods', true));
+        $items = $data['has_goods'] ? ($data['items'] ?? null) : null;
+        $data['items'] = $items;
+        $data['item'] = $items[0]['name'] ?? null;
+        $data['quantity'] = $data['type'] === 'Panen' ? $data['quantity'] : null;
+        $data['unit'] = $data['type'] === 'Panen' ? trim($data['unit']) : null;
         $data['block'] = $data['type'] === 'Panen' ? $data['block'] : null;
         $data['movement'] = $data['type'] === 'Persediaan' ? $data['movement'] : null;
-
-        if (! $receipt->exists) {
-            $data['number'] = 'NT-'.Str::ulid();
+        if ($data['type'] === 'Pembelian' && $data['has_goods']) {
+            $data['amount'] = array_sum(array_column($items, 'subtotal'));
+        }
+        if (in_array($data['type'], ['Persediaan', 'Kasbon Barang'], true)) {
+            $data['amount'] = 0;
         }
 
         if ($request->hasFile('photo')) {
             $data['image_path'] = $request->file('photo')->store('receipts', 'local');
         }
 
-        DB::transaction(function () use ($receipt, $data) {
+        DB::transaction(function () use ($receipt, $data, $request) {
             Receipt::query()->lockForUpdate()->get(['id']);
+            if (! $receipt->exists) {
+                $data['number'] = $request->input('source') === 'scan'
+                    ? $this->nextScanNumber($data['date'])
+                    : 'NT-'.Str::ulid();
+            }
             $receipt->fill($data)->save();
             $this->validateStock();
         });
     }
 
+    private function nextScanNumber(string $date): string
+    {
+        $prefix = 'NB-'.str_replace('-', '', $date).'-';
+        $numbers = Receipt::query()->where('number', 'like', $prefix.'%')->pluck('number');
+        $sequence = $numbers->map(fn (string $number) => (int) substr($number, strlen($prefix)))->max() ?? 0;
+
+        return $prefix.str_pad((string) ($sequence + 1), 3, '0', STR_PAD_LEFT);
+    }
+
     private function validateStock(): void
     {
         $balances = [];
-        foreach (Receipt::query()->whereIn('type', ['Pembelian', 'Persediaan'])->get() as $receipt) {
-            $key = mb_strtolower(trim($receipt->item)).'|'.mb_strtolower(trim($receipt->unit));
-            $sign = $receipt->type === 'Pembelian' || $receipt->movement === 'in' ? 1 : -1;
-            $balances[$key] = ($balances[$key] ?? 0) + $sign * (float) $receipt->quantity;
+        foreach (Receipt::query()->whereIn('type', ['Pembelian', 'Persediaan', 'Kasbon Barang'])->get() as $receipt) {
+            if (! $receipt->has_goods) {
+                continue;
+            }
+            foreach ($receipt->stockLines() as $line) {
+                $key = mb_strtolower(trim($line['name'])).'|'.mb_strtolower(trim($line['unit']));
+                $sign = $receipt->type === 'Pembelian' || $receipt->movement === 'in' ? 1 : -1;
+                $balances[$key] = ($balances[$key] ?? 0) + $sign * (float) $line['quantity'];
+            }
         }
 
         foreach ($balances as $balance) {

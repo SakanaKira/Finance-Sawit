@@ -2,13 +2,14 @@ import { reactive } from 'vue';
 
 export const menus = [
     ['dashboard', 'Dashboard', 'dashboard'], ['nota', 'Manajemen Nota', 'nota'],
-    ['scan', 'Scan Nota / OCR', 'scan'], ['keuangan', 'Keuangan', 'wallet'],
+    ['scan', 'Scan Nota / OCR', 'scan'], ['manajemen-keuangan', 'Manajemen Keuangan', 'wallet'], ['keuangan', 'Keuangan', 'wallet'],
     ['kasbon', 'Kasbon', 'cash'], ['pembelian', 'Pembelian', 'cart'],
     ['panen', 'Panen', 'harvest'], ['persediaan', 'Persediaan', 'box'],
     ['laporan', 'Laporan', 'report'], ['pengguna', 'Pengguna', 'users'],
     ['pengaturan', 'Pengaturan', 'settings'],
 ];
-export const types = ['Pemasukan', 'Pengeluaran', 'Kasbon', 'Pembelian', 'Panen', 'Persediaan'];
+export const types = ['Pembelian', 'Panen', 'Pemasukan', 'Kasbon', 'Kasbon Barang'];
+export const typeLabels = { Pembelian:'Nota Belanja', Panen:'Nota Panen', Pemasukan:'Modal Masuk', Kasbon:'Kasbon', 'Kasbon Barang':'Kasbon Barang', Pengeluaran:'Pengeluaran', Persediaan:'Persediaan' };
 export const money = (value) => 'Rp ' + Number(value || 0).toLocaleString('id-ID');
 export const dateLabel = (value) => new Date(value + 'T12:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 

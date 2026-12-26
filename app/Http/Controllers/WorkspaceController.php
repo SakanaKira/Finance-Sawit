@@ -28,8 +28,8 @@ class WorkspaceController extends Controller
         $stock = [];
         $monthly = [];
         foreach ($receipts as $receipt) {
-            $income = $receipt->paid && $receipt->type === 'Pemasukan' ? $receipt->amount : 0;
-            $expense = $receipt->paid && in_array($receipt->type, ['Pengeluaran', 'Pembelian', 'Kasbon'], true) ? $receipt->amount : 0;
+            $income = $receipt->financial_recorded && $receipt->paid && $receipt->type === 'Pemasukan' ? $receipt->amount : 0;
+            $expense = $receipt->financial_recorded && $receipt->paid && in_array($receipt->type, ['Pengeluaran', 'Pembelian', 'Kasbon'], true) ? $receipt->amount : 0;
             $cashIn += $income;
             $cashOut += $expense;
             $month = $receipt->date->format('Y-m');
@@ -38,11 +38,13 @@ class WorkspaceController extends Controller
             $monthly[$month]['expense'] += $expense;
             $monthly[$month]['kasbon'] += $receipt->type === 'Kasbon' ? $receipt->amount : 0;
 
-            if (in_array($receipt->type, ['Pembelian', 'Persediaan'], true)) {
-                $key = mb_strtolower(trim($receipt->item)).'|'.mb_strtolower(trim($receipt->unit));
-                $stock[$key] ??= ['item' => $receipt->item, 'unit' => $receipt->unit, 'quantity' => 0];
-                $direction = $receipt->type === 'Pembelian' || $receipt->movement === 'in' ? 1 : -1;
-                $stock[$key]['quantity'] += $direction * (float) $receipt->quantity;
+            if ($receipt->has_goods && in_array($receipt->type, ['Pembelian', 'Persediaan', 'Kasbon Barang'], true)) {
+                foreach ($receipt->stockLines() as $line) {
+                    $key = mb_strtolower(trim($line['name'])).'|'.mb_strtolower(trim($line['unit']));
+                    $stock[$key] ??= ['item' => $line['name'], 'unit' => $line['unit'], 'quantity' => 0];
+                    $direction = $receipt->type === 'Pembelian' || $receipt->movement === 'in' ? 1 : -1;
+                    $stock[$key]['quantity'] += $direction * (float) $line['quantity'];
+                }
             }
         }
 

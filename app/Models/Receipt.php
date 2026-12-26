@@ -11,9 +11,9 @@ class Receipt extends Model
     /** @use HasFactory<ReceiptFactory> */
     use HasFactory;
 
-    public const TYPES = ['Pemasukan', 'Pengeluaran', 'Kasbon', 'Pembelian', 'Panen', 'Persediaan'];
+    public const TYPES = ['Pemasukan', 'Pengeluaran', 'Kasbon', 'Pembelian', 'Panen', 'Persediaan', 'Kasbon Barang'];
 
-    protected $fillable = ['number', 'date', 'type', 'party', 'description', 'amount', 'paid', 'item', 'quantity', 'unit', 'block', 'movement', 'image_path'];
+    protected $fillable = ['number', 'date', 'type', 'party', 'description', 'amount', 'paid', 'item', 'quantity', 'unit', 'block', 'movement', 'image_path', 'items', 'has_goods', 'financial_recorded'];
 
     protected $hidden = ['image_path'];
 
@@ -21,11 +21,17 @@ class Receipt extends Model
 
     protected function casts(): array
     {
-        return ['date' => 'date:Y-m-d', 'amount' => 'integer', 'paid' => 'boolean', 'quantity' => 'decimal:3'];
+        return ['date' => 'date:Y-m-d', 'amount' => 'integer', 'paid' => 'boolean', 'quantity' => 'decimal:3', 'items' => 'array', 'has_goods' => 'boolean', 'financial_recorded' => 'boolean'];
     }
 
     public function getImageAttribute(): ?string
     {
         return $this->image_path ? route('receipts.image', $this) : null;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function stockLines(): array
+    {
+        return $this->items ?: [['name' => $this->item, 'quantity' => $this->quantity, 'unit' => $this->unit, 'subtotal' => $this->amount]];
     }
 }
