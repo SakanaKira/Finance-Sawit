@@ -10,7 +10,7 @@ import Reports from './Reports.vue';
 import Operations from './Operations.vue';
 import Finance from './Finance.vue';
 import FinanceManagement from './FinanceManagement.vue';
-const props = defineProps({ section: String, receipts: Array, summary: Object });
+const props = defineProps({ section: String, receipts: Array, summary: Object, inferHubConfigured: Boolean });
 watch(() => props.receipts, (receipts) => { records.splice(0, records.length, ...(receipts || [])); }, { immediate: true });
 watch(() => props.summary, value => { if (value) Object.assign(summary, value); }, { immediate:true });
 const collapsed = ref(false);
@@ -28,7 +28,7 @@ function toggle() {
             <Notes v-else-if="section === 'nota'" />
             <FinanceManagement v-else-if="section === 'manajemen-keuangan'" />
             <Finance v-else-if="section === 'keuangan'" />
-            <Scan v-else-if="section === 'scan'" />
+            <Scan v-else-if="section === 'scan'" :infer-hub-configured="inferHubConfigured" />
             <Reports v-else-if="section === 'laporan'" />
             <Operations v-else :key="section" :section="section" />
         </main><footer class="app-footer">ERP Kebun <span>·</span> Sistem Manajemen Estate</footer></div>

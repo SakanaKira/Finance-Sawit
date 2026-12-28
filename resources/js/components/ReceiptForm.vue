@@ -1,7 +1,7 @@
 <script setup>
-import { reactive, computed } from 'vue';
+import { reactive, computed, ref } from 'vue';
 import { types, typeLabels, money } from '../demo';
-const props = defineProps({ initial: Object, errors: Object, allowedTypes: Array });
+const props = defineProps({ initial: Object, errors: Object, allowedTypes: Array, previewShown: Boolean, scanMode: Boolean });
 const emit = defineEmits(['save','cancel']);
 const emptyItem = () => ({ name:'', quantity:'', unit:'', subtotal:0 });
 const initial = props.initial || {};
@@ -9,8 +9,22 @@ const initialItem = initial.item ? { name:initial.item, quantity:initial.quantit
 const form = reactive({ paid:true, financial_recorded:false, has_goods:initial.has_goods ?? true, ...initial, items:initial.items?.length ? initial.items.map(item => ({ ...item })) : [initialItem] });
 const hasItems = computed(() => ['Persediaan','Kasbon Barang'].includes(form.type) || (form.type === 'Pembelian' && form.has_goods));
 const total = computed(() => form.items.reduce((sum,item) => sum + Number(item.subtotal || 0), 0));
+const showOcrLines = computed(() => Array.isArray(form.ocr_lines));
+const useOcrTotal = computed(() => showOcrLines.value && form.ocr_lines.length > 0 && (['', 'Pemasukan', 'Pengeluaran', 'Kasbon'].includes(form.type) || (form.type === 'Pembelian' && !form.has_goods)));
+const editingOcr = ref(initial.ocr_lines?.some(line => !line.description || line.amount === '' || line.amount == null) || false);
+const ocrTotal = computed(() => (form.ocr_lines || []).reduce((sum, line) => sum + Number(line.amount || 0), 0));
 function submit() {
+    if (showOcrLines.value && form.ocr_lines.some(line => !line.description || line.amount === '' || line.amount == null)) {
+        editingOcr.value = true;
+        return;
+    }
     const data = { ...form };
+    if (useOcrTotal.value) {
+        data.amount = ocrTotal.value;
+    }
+    if (showOcrLines.value && !form.ocr_lines.length) {
+        data.ocr_lines = null;
+    }
     if (hasItems.value) {
         data.items = form.items.map(item => ({ ...item }));
         if (form.type === 'Pembelian') data.amount = total.value;
@@ -22,8 +36,22 @@ function submit() {
 </script>
 <template>
     <form class="form-grid" @submit.prevent="submit">
-        <label>Tanggal<input v-model="form.date" type="date" required></label>
-        <label>Jenis nota<select v-model="form.type" required><option disabled value="">Pilih jenis nota</option><option v-for="type in (allowedTypes || types)" :key="type" :value="type">{{ typeLabels[type] || type }}</option></select></label>
+        <section v-if="showOcrLines && (!previewShown || editingOcr)" class="full item-section ocr-results">
+            <div class="item-heading"><strong>Hasil OCR</strong><button type="button" class="secondary" @click="editingOcr = !editingOcr">{{ editingOcr ? 'Selesai koreksi' : 'Koreksi hasil' }}</button></div>
+            <div class="table-scroll"><table><thead><tr><th>Keterangan</th><th>Qty</th><th>Nominal (Rp)</th><th>Catatan</th><th v-if="editingOcr"></th></tr></thead>
+                <tbody><tr v-for="(line,index) in form.ocr_lines" :key="index">
+                    <td><input v-if="editingOcr" v-model="line.description" required maxlength="255" aria-label="Keterangan baris"><span v-else>{{ line.description || 'Tidak terbaca' }}</span></td>
+                    <td><input v-if="editingOcr" v-model.number="line.quantity" type="number" min="0.001" step="0.001" aria-label="Qty baris"><span v-else>{{ line.quantity ?? 1 }}</span></td>
+                    <td><input v-if="editingOcr" v-model.number="line.amount" type="number" min="0" step="1" required aria-label="Nominal baris"><span v-else>{{ line.amount === '' || line.amount == null ? 'Tidak terbaca' : Number(line.amount).toLocaleString('id-ID') }}</span></td>
+                    <td><input v-if="editingOcr" v-model="line.note" maxlength="255" aria-label="Catatan baris"><span v-else>{{ line.note || '—' }}</span></td>
+                    <td v-if="editingOcr"><button type="button" class="text-link" @click="form.ocr_lines.splice(index,1)">Hapus</button></td>
+                </tr></tbody></table></div>
+            <button v-if="editingOcr" type="button" class="secondary" @click="form.ocr_lines.push({ description:'', amount:'', note:'' })">+ Tambah baris</button>
+            <p v-if="useOcrTotal" class="item-total">Total rincian <strong>{{ money(ocrTotal) }}</strong></p>
+        </section>
+        <button v-if="showOcrLines && previewShown && !editingOcr" type="button" class="secondary full" @click="editingOcr = true">Koreksi hasil OCR</button>
+        <label v-if="!scanMode">Tanggal<input v-model="form.date" type="date" required></label>
+        <label v-if="!scanMode">Jenis nota<select v-model="form.type" required><option disabled value="">Pilih jenis nota</option><option v-for="type in (allowedTypes || types)" :key="type" :value="type">{{ typeLabels[type] || type }}</option></select></label>
         <label class="full">Nama pihak<input v-model="form.party" required placeholder="Nama perusahaan atau pekerja"></label>
         <label class="full">Keterangan<input v-model="form.description" required placeholder="Keterangan nota"></label>
         <label v-if="form.type === 'Pembelian'" class="full">Barang pada nota
@@ -48,7 +76,7 @@ function submit() {
             <label class="full">Blok kebun<input v-model="form.block" required placeholder="A-12"></label>
         </template>
         <label v-if="form.type === 'Persediaan'" class="full">Pergerakan stok<select v-model="form.movement" required><option disabled value="">Pilih pergerakan</option><option value="in">Masuk</option><option value="out">Keluar</option></select></label>
-        <label v-if="!['Panen','Persediaan','Kasbon Barang'].includes(form.type) && !hasItems" class="full">Nominal (Rp)<input v-model.number="form.amount" type="number" min="0" required placeholder="0"></label>
+        <label v-if="!['Panen','Persediaan','Kasbon Barang'].includes(form.type) && !hasItems && !useOcrTotal" class="full">Nominal (Rp)<input v-model.number="form.amount" type="number" min="0" required placeholder="0"></label>
         <label v-if="['Pemasukan','Pengeluaran','Pembelian','Kasbon'].includes(form.type)" class="full">Pencatatan keuangan<select v-model="form.financial_recorded"><option :value="false">Belum tercatat</option><option :value="true">Tercatat</option></select></label>
         <label v-if="['Pembelian','Kasbon'].includes(form.type)" class="full">Status pembayaran<select v-model="form.paid"><option :value="true">Sudah dibayar / dicairkan</option><option :value="false">Belum dibayar / dicairkan</option></select></label>
         <p v-if="errors && Object.keys(errors).length" class="full" style="color:#b64638">{{ Object.values(errors).join(' ') }}</p>

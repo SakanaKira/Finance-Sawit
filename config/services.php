@@ -2,6 +2,11 @@
 
 return [
 
+    'inferhub' => [
+        'key' => env('INFERHUB_API_KEY'),
+        'model' => env('INFERHUB_OCR_MODEL', 'mistral-5-flash'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

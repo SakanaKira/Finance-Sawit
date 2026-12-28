@@ -44,6 +44,8 @@ export function parseReceiptText(text) {
     const lower = text.toLowerCase();
     const type = /kasbon\s+barang/.test(lower) ? 'Kasbon Barang'
         : /\bkasbon\b/.test(lower) ? 'Kasbon'
+        : /\bpengeluaran\b/.test(lower) ? 'Pengeluaran'
+        : /\bpemasukan\b/.test(lower) ? 'Pemasukan'
         : /\b(?:panen|tbs)\b/.test(lower) ? 'Panen'
         : /modal\s+masuk/.test(lower) ? 'Pemasukan'
         : /\b(?:belanja|pembelian|beli)\b/.test(lower) ? 'Pembelian' : '';

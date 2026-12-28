@@ -129,6 +129,16 @@ td small { display:block; color:#819083; font-size:11px; margin-top:2px; }
 .dropzone.dragging { background:#e0efd9; border-color:#48834d; }
 .dropzone small { color:#758775; }
 .dropzone img,.detail img { max-height:230px; max-width:100%; object-fit:contain; }
+.scan-image { position:relative; width:fit-content; max-width:100%; line-height:0; cursor:crosshair; touch-action:none; user-select:none; }
+.dropzone .scan-image img { display:block; max-height:560px; max-width:100%; pointer-events:none; }
+.scan-selection { position:absolute; border:2px solid #27834a; background:rgba(56, 150, 80, .15); pointer-events:none; box-sizing:border-box; }
+.scan-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+.scan-actions p { flex-basis:100%; }
+.ocr-results table { width:100%; border-collapse:collapse; }
+.ocr-results th,.ocr-results td { text-align:left; padding:10px 8px; border-bottom:1px solid #dce5dc; vertical-align:top; }
+.ocr-results th { font-weight:600; }
+.ocr-results td:nth-child(2) { white-space:nowrap; }
+.ocr-results input { width:100%; min-width:100px; }
 .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-top:17px; }
 .form-grid label,.report-controls label { display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:600; color:#49604e; }
 .full { grid-column:1 / -1; }

@@ -11,9 +11,9 @@ class Receipt extends Model
     /** @use HasFactory<ReceiptFactory> */
     use HasFactory;
 
-    public const TYPES = ['Pemasukan', 'Pengeluaran', 'Kasbon', 'Pembelian', 'Panen', 'Persediaan', 'Kasbon Barang'];
+    public const TYPES = ['Pemasukan', 'Pengeluaran', 'Kasbon', 'Pembelian', 'Panen', 'Persediaan', 'Kasbon Barang', 'Tanggungan'];
 
-    protected $fillable = ['number', 'date', 'type', 'party', 'description', 'amount', 'paid', 'item', 'quantity', 'unit', 'block', 'movement', 'image_path', 'items', 'has_goods', 'financial_recorded'];
+    protected $fillable = ['number', 'date', 'type', 'party', 'description', 'amount', 'paid', 'item', 'quantity', 'unit', 'block', 'movement', 'image_path', 'items', 'has_goods', 'financial_recorded', 'ocr_lines'];
 
     protected $hidden = ['image_path'];
 
@@ -21,7 +21,7 @@ class Receipt extends Model
 
     protected function casts(): array
     {
-        return ['date' => 'date:Y-m-d', 'amount' => 'integer', 'paid' => 'boolean', 'quantity' => 'decimal:3', 'items' => 'array', 'has_goods' => 'boolean', 'financial_recorded' => 'boolean'];
+        return ['date' => 'date:Y-m-d', 'amount' => 'integer', 'paid' => 'boolean', 'quantity' => 'decimal:3', 'items' => 'array', 'ocr_lines' => 'array', 'has_goods' => 'boolean', 'financial_recorded' => 'boolean'];
     }
 
     public function getImageAttribute(): ?string

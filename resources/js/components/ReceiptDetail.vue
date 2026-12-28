@@ -16,7 +16,8 @@ defineEmits(['back','edit']);
         </section>
         <section class="panel padded">
             <h2>Item Nota</h2>
-            <div v-if="receipt.items?.length" class="table-scroll detail-items"><table><thead><tr><th>Nama barang</th><th>Jumlah</th><th>Satuan</th><th class="text-right">Subtotal</th></tr></thead><tbody><tr v-for="(item,index) in receipt.items" :key="index"><td>{{ item.name }}</td><td>{{ item.quantity }}</td><td>{{ item.unit }}</td><td class="text-right">{{ receipt.type === 'Pembelian' ? money(item.subtotal) : '—' }}</td></tr></tbody></table></div>
+            <div v-if="receipt.ocr_lines?.length" class="table-scroll detail-items"><table><thead><tr><th>Keterangan</th><th>Qty</th><th class="text-right">Nominal</th></tr></thead><tbody><tr v-for="(line,index) in receipt.ocr_lines" :key="index"><td>{{ line.description }}</td><td>{{ line.quantity ?? 1 }}</td><td class="text-right">{{ money(line.amount) }}</td></tr></tbody></table></div>
+            <div v-else-if="receipt.items?.length" class="table-scroll detail-items"><table><thead><tr><th>Nama barang</th><th>Jumlah</th><th>Satuan</th><th class="text-right">Subtotal</th></tr></thead><tbody><tr v-for="(item,index) in receipt.items" :key="index"><td>{{ item.name }}</td><td>{{ item.quantity }}</td><td>{{ item.unit }}</td><td class="text-right">{{ receipt.type === 'Pembelian' ? money(item.subtotal) : '—' }}</td></tr></tbody></table></div>
             <p v-else-if="receipt.type === 'Panen'" class="muted">Blok {{ receipt.block }} · {{ receipt.quantity }} {{ receipt.unit }}</p>
             <p v-else class="muted">Tidak ada item barang.</p>
             <div class="document-total"><span>Total nota</span><strong>{{ money(receipt.amount) }}</strong></div>

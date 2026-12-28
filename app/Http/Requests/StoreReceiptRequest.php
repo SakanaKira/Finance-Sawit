@@ -44,11 +44,16 @@ class StoreReceiptRequest extends FormRequest
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:999999999999'],
             'items.*.unit' => ['required', 'string', 'max:32'],
             'items.*.subtotal' => [Rule::requiredIf($this->input('type') === 'Pembelian'), 'nullable', 'integer', 'min:0', 'max:9999999999'],
-            'quantity' => ['required_if:type,Panen', 'nullable', 'numeric', 'gt:0', 'max:999999999999'],
-            'unit' => ['required_if:type,Panen', 'nullable', 'string', 'max:32'],
-            'block' => ['required_if:type,Panen', 'nullable', 'string', 'max:64'],
+            'quantity' => [Rule::requiredIf($this->input('type') === 'Panen' && ! $this->filled('ocr_lines')), 'nullable', 'numeric', 'gt:0', 'max:999999999999'],
+            'unit' => [Rule::requiredIf($this->input('type') === 'Panen' && ! $this->filled('ocr_lines')), 'nullable', 'string', 'max:32'],
+            'block' => [Rule::requiredIf($this->input('type') === 'Panen' && ! $this->filled('ocr_lines')), 'nullable', 'string', 'max:64'],
             'movement' => ['required_if:type,Persediaan', 'nullable', Rule::in(['in', 'out'])],
             'photo' => ['nullable', 'image', 'max:5120'],
+            'ocr_lines' => ['nullable', 'array', 'max:100'],
+            'ocr_lines.*.description' => ['required', 'string', 'max:255'],
+            'ocr_lines.*.amount' => ['required', 'integer', 'min:0', 'max:9999999999'],
+            'ocr_lines.*.note' => ['nullable', 'string', 'max:255'],
+            'ocr_lines.*.quantity' => ['nullable', 'numeric', 'gt:0', 'max:999999999999'],
         ];
     }
 }

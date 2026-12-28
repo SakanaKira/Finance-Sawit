@@ -17,6 +17,7 @@ class WorkspaceController extends Controller
             'section' => $section,
             'receipts' => $receipts,
             'summary' => $this->summarize($receipts),
+            'inferHubConfigured' => (bool) config('services.inferhub.key'),
         ]);
     }
 

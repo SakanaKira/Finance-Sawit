@@ -63,6 +63,10 @@ class ReceiptController extends Controller
     private function saveReceipt(StoreReceiptRequest $request, Receipt $receipt): void
     {
         $data = $request->safe()->except(['photo', 'source']);
+        if (! empty($data['ocr_lines']) && (in_array($data['type'], ['Pemasukan', 'Pengeluaran', 'Kasbon', 'Panen', 'Tanggungan'], true)
+            || ($data['type'] === 'Pembelian' && ! $request->boolean('has_goods', true)))) {
+            $data['amount'] = array_sum(array_column($data['ocr_lines'], 'amount'));
+        }
         $data['amount'] = (int) ($data['amount'] ?? 0);
         $data['financial_recorded'] = $data['financial_recorded'] ?? ($receipt->exists ? $receipt->financial_recorded : false);
         $data['paid'] = in_array($data['type'], ['Pembelian', 'Kasbon'], true) ? ($data['paid'] ?? true) : true;
@@ -70,9 +74,9 @@ class ReceiptController extends Controller
         $items = $data['has_goods'] ? ($data['items'] ?? null) : null;
         $data['items'] = $items;
         $data['item'] = $items[0]['name'] ?? null;
-        $data['quantity'] = $data['type'] === 'Panen' ? $data['quantity'] : null;
-        $data['unit'] = $data['type'] === 'Panen' ? trim($data['unit']) : null;
-        $data['block'] = $data['type'] === 'Panen' ? $data['block'] : null;
+        $data['quantity'] = $data['type'] === 'Panen' ? ($data['quantity'] ?? null) : null;
+        $data['unit'] = $data['type'] === 'Panen' ? (trim($data['unit'] ?? '') ?: null) : null;
+        $data['block'] = $data['type'] === 'Panen' ? ($data['block'] ?? null) : null;
         $data['movement'] = $data['type'] === 'Persediaan' ? $data['movement'] : null;
         if ($data['type'] === 'Pembelian' && $data['has_goods']) {
             $data['amount'] = array_sum(array_column($items, 'subtotal'));
