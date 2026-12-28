@@ -42,8 +42,8 @@ class StoreReceiptRequest extends FormRequest
             'items' => [Rule::excludeIf(! $hasItems), Rule::requiredIf($hasItems), 'nullable', 'array', 'min:1', 'max:100'],
             'items.*.name' => ['required', 'string', 'max:255'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:999999999999'],
-            'items.*.unit' => ['required', 'string', 'max:32'],
-            'items.*.subtotal' => [Rule::requiredIf($this->input('type') === 'Pembelian'), 'nullable', 'integer', 'min:0', 'max:9999999999'],
+            'items.*.unit' => [Rule::requiredIf($this->input('type') !== 'Kasbon Barang'), 'nullable', 'string', 'max:32'],
+            'items.*.subtotal' => [Rule::requiredIf(in_array($this->input('type'), ['Pembelian', 'Kasbon Barang'], true)), 'nullable', 'integer', 'min:0', 'max:9999999999'],
             'quantity' => [Rule::requiredIf($this->input('type') === 'Panen' && ! $this->filled('ocr_lines')), 'nullable', 'numeric', 'gt:0', 'max:999999999999'],
             'unit' => [Rule::requiredIf($this->input('type') === 'Panen' && ! $this->filled('ocr_lines')), 'nullable', 'string', 'max:32'],
             'block' => [Rule::requiredIf($this->input('type') === 'Panen' && ! $this->filled('ocr_lines')), 'nullable', 'string', 'max:64'],
@@ -54,6 +54,8 @@ class StoreReceiptRequest extends FormRequest
             'ocr_lines.*.amount' => ['required', 'integer', 'min:0', 'max:9999999999'],
             'ocr_lines.*.note' => ['nullable', 'string', 'max:255'],
             'ocr_lines.*.quantity' => ['nullable', 'numeric', 'gt:0', 'max:999999999999'],
+            'ocr_lines.*.unit' => ['nullable', 'string', 'max:32'],
+            'ocr_lines.*.block' => ['nullable', 'string', 'max:64'],
         ];
     }
 }

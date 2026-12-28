@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
-import { money, dateLabel } from '../demo';
+import { money, dateLabel, typeLabels } from '../demo';
 defineProps({ rows: Array, actions: Boolean });
 const emit = defineEmits(['action']);
 const menu = ref(null);
@@ -26,7 +26,7 @@ onUnmounted(() => { window.removeEventListener('click', close); window.removeEve
                     <td class="number"><button class="receipt-number" @click="$emit('action', 'Detail', row)">{{ row.number }}</button></td>
                     <td class="nowrap">{{ dateLabel(row.date) }}</td>
                     <td><strong>{{ row.party }}</strong><small>{{ row.description }}</small></td>
-                    <td><span class="badge" :class="row.type.toLowerCase()">{{ row.type }}</span></td>
+                    <td><span class="badge" :class="row.type.toLowerCase()">{{ typeLabels[row.type] || row.type }}</span></td>
                     <td class="text-right nowrap amount">{{ money(row.amount) }}</td>
                     <td v-if="actions"><button class="row-menu-button" aria-label="Aksi nota" :aria-expanded="menu?.id === row.id" @click.stop="toggle($event, row)">⋮</button></td>
                 </tr>

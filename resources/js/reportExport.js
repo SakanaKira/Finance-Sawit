@@ -106,7 +106,7 @@ export function notaPages(element) {
 
 export function financePages(sheet) {
     const heading = lines(sheet.querySelector('.lpj-heading'));
-    const rows = [[{ text:heading, span:9, role:'heading' }]];
+    const rows = [[{ text:heading, span:8, role:'heading' }]];
     for (const row of sheet.querySelectorAll('tr')) {
         rows.push([...row.cells].map(cell => {
             const text = lines(cell);

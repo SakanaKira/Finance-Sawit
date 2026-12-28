@@ -68,32 +68,46 @@ class ReceiptController extends Controller
             $data['amount'] = array_sum(array_column($data['ocr_lines'], 'amount'));
         }
         $data['amount'] = (int) ($data['amount'] ?? 0);
-        $data['financial_recorded'] = $data['financial_recorded'] ?? ($receipt->exists ? $receipt->financial_recorded : false);
+        $account = Receipt::FINANCE_ACCOUNTS[$data['type']] ?? null;
+        $data['financial_recorded'] = $account !== null || ($data['financial_recorded'] ?? false);
+        $data['account_code'] = $account;
         $data['paid'] = in_array($data['type'], ['Pembelian', 'Kasbon'], true) ? ($data['paid'] ?? true) : true;
         $data['has_goods'] = in_array($data['type'], ['Persediaan', 'Kasbon Barang'], true) || ($data['type'] === 'Pembelian' && $request->boolean('has_goods', true));
         $items = $data['has_goods'] ? ($data['items'] ?? null) : null;
+        if ($data['type'] === 'Kasbon Barang' && $items) {
+            $items = array_map(fn (array $item) => [...$item, 'unit' => $item['unit'] ?? 'unit'], $items);
+        }
         $data['items'] = $items;
         $data['item'] = $items[0]['name'] ?? null;
         $data['quantity'] = $data['type'] === 'Panen' ? ($data['quantity'] ?? null) : null;
-        $data['unit'] = $data['type'] === 'Panen' ? (trim($data['unit'] ?? '') ?: null) : null;
-        $data['block'] = $data['type'] === 'Panen' ? ($data['block'] ?? null) : null;
+        $data['unit'] = trim($data['unit'] ?? '') ?: null;
+        $data['block'] = $data['block'] ?? null;
         $data['movement'] = $data['type'] === 'Persediaan' ? $data['movement'] : null;
         if ($data['type'] === 'Pembelian' && $data['has_goods']) {
             $data['amount'] = array_sum(array_column($items, 'subtotal'));
         }
-        if (in_array($data['type'], ['Persediaan', 'Kasbon Barang'], true)) {
+        if ($data['type'] === 'Persediaan') {
             $data['amount'] = 0;
+        }
+        if ($data['type'] === 'Kasbon Barang') {
+            $data['amount'] = array_sum(array_column($items ?? [], 'subtotal'));
         }
 
         if ($request->hasFile('photo')) {
             $data['image_path'] = $request->file('photo')->store('receipts', 'local');
         }
 
-        DB::transaction(function () use ($receipt, $data, $request) {
+        DB::transaction(function () use ($receipt, $data, $account) {
             Receipt::query()->lockForUpdate()->get(['id']);
+            if ($account !== null && (! $receipt->finance_number || $receipt->account_code !== $account || $receipt->date?->format('Y-m-d') !== $data['date'])) {
+                $data['finance_number'] = $this->nextFinanceNumber($account, $data['date']);
+            } elseif ($account === null) {
+                $data['finance_number'] = null;
+            }
             if (! $receipt->exists) {
-                $data['number'] = $request->input('source') === 'scan'
-                    ? $this->nextScanNumber($data['date'])
+                $receiptCode = Receipt::RECEIPT_CODES[$data['type']] ?? null;
+                $data['number'] = $receiptCode !== null
+                    ? $this->nextReceiptNumber($receiptCode, $data['date'])
                     : 'NT-'.Str::ulid();
             }
             $receipt->fill($data)->save();
@@ -101,9 +115,18 @@ class ReceiptController extends Controller
         });
     }
 
-    private function nextScanNumber(string $date): string
+    private function nextFinanceNumber(string $account, string $date): string
     {
-        $prefix = 'NB-'.str_replace('-', '', $date).'-';
+        $prefix = $account.'-'.str_replace('-', '', $date).'-';
+        $numbers = Receipt::query()->where('finance_number', 'like', $prefix.'%')->pluck('finance_number');
+        $sequence = $numbers->map(fn (string $number) => (int) substr($number, strlen($prefix)))->max() ?? 0;
+
+        return $prefix.str_pad((string) ($sequence + 1), 3, '0', STR_PAD_LEFT);
+    }
+
+    private function nextReceiptNumber(string $code, string $date): string
+    {
+        $prefix = $code.'-'.str_replace('-', '', $date).'-';
         $numbers = Receipt::query()->where('number', 'like', $prefix.'%')->pluck('number');
         $sequence = $numbers->map(fn (string $number) => (int) substr($number, strlen($prefix)))->max() ?? 0;
 
@@ -113,7 +136,7 @@ class ReceiptController extends Controller
     private function validateStock(): void
     {
         $balances = [];
-        foreach (Receipt::query()->whereIn('type', ['Pembelian', 'Persediaan', 'Kasbon Barang'])->get() as $receipt) {
+        foreach (Receipt::query()->whereIn('type', ['Pembelian', 'Persediaan'])->get() as $receipt) {
             if (! $receipt->has_goods) {
                 continue;
             }

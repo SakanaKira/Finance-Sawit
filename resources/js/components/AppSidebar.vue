@@ -9,7 +9,7 @@ const page = usePage();
 const groups = [
     { label:'Menu Utama', keys:['dashboard','nota','scan','manajemen-keuangan'] },
     { label:'Manajemen', keys:['keuangan','kasbon','pembelian','panen','persediaan'] },
-    { label:'Laporan', links:[['Laporan Keuangan','/laporan?jenis=keuangan','wallet'],['Laporan Nota','/laporan?jenis=nota','report'],['Laporan Barang','/laporan?jenis=barang','box']] },
+    { label:'Laporan', links:[['Laporan Keuangan','/laporan?jenis=keuangan','wallet'],['Laporan Nota','/laporan?jenis=nota','report']] },
     { label:'Sistem', keys:['pengguna','pengaturan'] },
 ];
 const reportType = computed(() => new URL(page.url, 'http://localhost').searchParams.get('jenis') || 'nota');

@@ -1,12 +1,12 @@
 <script setup>
-import { money, dateLabel } from '../demo';
+import { money, dateLabel, typeLabels } from '../demo';
 defineProps({ receipt: Object });
 defineEmits(['back','edit']);
 </script>
 <template>
     <div class="document-detail">
         <button class="back-link" @click="$emit('back')">← Kembali ke Daftar</button>
-        <div class="page-heading"><div><div class="eyebrow"><span></span> DETAIL DOKUMEN</div><h1>Nota {{ receipt.number }}</h1><p>{{ receipt.type }} · {{ dateLabel(receipt.date) }}</p></div><span class="badge" :class="receipt.type.toLowerCase()">{{ receipt.type }}</span></div>
+        <div class="page-heading"><div><div class="eyebrow"><span></span> DETAIL DOKUMEN</div><h1>Nota {{ receipt.number }}</h1><p>{{ typeLabels[receipt.type] || receipt.type }} · {{ dateLabel(receipt.date) }}</p></div><span class="badge" :class="receipt.type.toLowerCase()">{{ typeLabels[receipt.type] || receipt.type }}</span></div>
         <section class="panel padded">
             <h2>Informasi Dokumen</h2>
             <div class="document-info">

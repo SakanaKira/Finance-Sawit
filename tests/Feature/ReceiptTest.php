@@ -83,7 +83,7 @@ class ReceiptTest extends TestCase
         $this->assertDatabaseCount('receipts', 1);
     }
 
-    public function test_only_scanned_receipts_use_daily_number_sequence(): void
+    public function test_receipts_use_daily_number_sequences_by_type(): void
     {
         $data = ['date' => '2026-10-01', 'type' => 'Pemasukan', 'party' => 'PT Sawit', 'description' => 'Penjualan', 'amount' => 1000];
         $this->from('/scan')->post('/receipts', [...$data, 'source' => 'scan'])->assertSessionHasNoErrors();
@@ -91,10 +91,10 @@ class ReceiptTest extends TestCase
         $this->from('/scan')->post('/receipts', [...$data, 'date' => '2026-10-02', 'source' => 'scan'])->assertSessionHasNoErrors();
         $this->from('/nota')->post('/receipts', $data)->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('receipts', ['number' => 'NB-20261001-001']);
-        $this->assertDatabaseHas('receipts', ['number' => 'NB-20261001-002']);
-        $this->assertDatabaseHas('receipts', ['number' => 'NB-20261002-001']);
-        $this->assertSame(1, Receipt::query()->where('number', 'like', 'NT-%')->count());
+        $this->assertDatabaseHas('receipts', ['number' => 'NM-20261001-001']);
+        $this->assertDatabaseHas('receipts', ['number' => 'NM-20261001-002']);
+        $this->assertDatabaseHas('receipts', ['number' => 'NM-20261002-001']);
+        $this->assertDatabaseHas('receipts', ['number' => 'NM-20261001-003']);
     }
 
     public function test_purchase_without_goods_uses_manual_total_and_does_not_add_stock(): void

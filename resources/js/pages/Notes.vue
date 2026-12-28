@@ -2,7 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
 import { submitReceipt } from '../receipts';
-import { records, types, money } from '../demo';
+import { records, typeLabels, money } from '../demo';
 import AppIcon from '../components/AppIcon.vue';
 import AppModal from '../components/AppModal.vue';
 import ReceiptTable from '../components/ReceiptTable.vue';
@@ -10,10 +10,12 @@ import ReceiptForm from '../components/ReceiptForm.vue';
 import ReceiptDetail from '../components/ReceiptDetail.vue';
 const search = ref(new URL(usePage().url, 'http://localhost').searchParams.get('cari') || '');
 const type = ref('');
+const noteTypes = ['Pembelian', 'Kasbon', 'Kasbon Barang', 'Tanggungan', 'Pemasukan'];
 const date = ref('');
 const page = ref(1);
 const modal = ref('');
-const detail = ref(null);
+const detailId = new URL(usePage().url, 'http://localhost').searchParams.get('detail');
+const detail = ref(detailId ? records.find(row => String(row.id) === detailId) || null : null);
 const errors = ref({});
 const current = ref(null);
 const upload = ref(null);
@@ -63,9 +65,9 @@ function exportWord() {
     <template v-else>
     <div class="page-heading"><div><div class="eyebrow"><span></span> DOKUMEN KEBUN</div><h1>Manajemen Nota</h1><p>Kelola dan tinjau seluruh nota operasional kebun.</p></div></div>
     <section class="panel">
-        <div class="toolbar"><button class="primary" @click="open('Tambah Nota')"><AppIcon name="plus" :size="17"/> Tambah Nota</button><button class="secondary" @click="upload.click()"><AppIcon name="upload" :size="17"/> Upload Foto</button><a class="secondary" href="/scan"><AppIcon name="scan" :size="17"/> Scan OCR</a><button class="secondary" @click="exportWord"><AppIcon name="report" :size="17"/> Ekspor Word</button></div>
+        <div class="toolbar"><button class="primary" @click="open('Tambah Nota')"><AppIcon name="plus" :size="17"/> Tambah Nota</button><button class="secondary" @click="upload.click()"><AppIcon name="upload" :size="17"/> Upload Foto</button><a class="secondary" href="/scan"><AppIcon name="scan" :size="17"/> Scan OCR</a></div>
         <input ref="upload" type="file" accept="image/*" hidden @change="readFile">
-        <div class="filters"><label class="search-field"><AppIcon name="search" :size="18"/><input v-model="search" placeholder="Cari nomor atau nama pihak..."></label><select v-model="type" aria-label="Jenis nota"><option value="">Semua jenis nota</option><option v-for="t in types" :key="t">{{ t }}</option></select><input v-model="date" type="date" aria-label="Filter tanggal"></div>
+        <div class="filters"><label class="search-field"><AppIcon name="search" :size="18"/><input v-model="search" placeholder="Cari nomor atau nama pihak..."></label><select v-model="type" aria-label="Jenis nota"><option value="">Semua jenis nota</option><option v-for="t in noteTypes" :key="t" :value="t">{{ typeLabels[t] || t }}</option></select><input v-model="date" type="date" aria-label="Filter tanggal"></div>
         <ReceiptTable :rows="rows" actions @action="open" />
         <div class="pagination"><span>{{ filtered.length }} nota · Halaman {{ page }} dari {{ pages }}</span><div class="flex gap-2"><button class="secondary" :disabled="page === 1" @click="page--">Sebelumnya</button><button class="secondary" :disabled="page === pages" @click="page++">Berikutnya</button></div></div>
     </section>

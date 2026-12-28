@@ -8,7 +8,7 @@ const end = ref('');
 const search = ref('');
 const status = ref('');
 const page = ref(1);
-const filtered = computed(() => records.filter(r => r.financial_recorded && ['Pemasukan','Pengeluaran','Pembelian','Kasbon'].includes(r.type)
+const filtered = computed(() => records.filter(r => r.financial_recorded && ['Pemasukan','Pengeluaran','Pembelian','Kasbon','Kasbon Barang','Panen','Tanggungan'].includes(r.type)
     && (direction.value === 'all' || (direction.value === 'in' ? r.type === 'Pemasukan' : r.type !== 'Pemasukan'))
     && (!start.value || r.date >= start.value) && (!end.value || r.date <= end.value)
     && (!status.value || String(r.paid) === status.value)

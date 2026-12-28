@@ -33,7 +33,7 @@ function saveScan() {
     const data = { date:selectedDate.value, type:selectedType.value, party:party.value, description:description.value,
         has_goods:isGoods.value, amount:total.value, ocr_lines:lines.value.map(({ description, amount, note, quantity }) => ({ description, amount, note, quantity })) };
     if (isGoods.value) {
-        data.items = lines.value.map(line => ({ name:line.description, quantity:line.quantity, unit:line.unit, subtotal:line.amount || 0 }));
+        data.items = lines.value.map(line => ({ name:line.description, quantity:line.quantity, unit:line.unit || 'unit', subtotal:line.amount || 0 }));
         delete data.ocr_lines;
     }
     save(data);
@@ -154,7 +154,7 @@ function save(data) {
     });
 }</script>
 <template>
-    <div class="page-heading"><div><div class="eyebrow"><span></span> DIGITALISASI DOKUMEN</div><h1>Scan Nota / OCR</h1><p>Pilih tanggal dan jenis nota, lalu scan untuk mengisi daftar item.</p></div></div>
+    <div class="page-heading"><div><div class="eyebrow"><span></span> DIGITALISASI DOKUMEN</div><h1>Scan Nota</h1><p>Pilih tanggal dan jenis nota, lalu scan untuk mengisi daftar item.</p></div></div>
     <section class="panel padded" style="margin-bottom:18px"><div class="form-grid">
         <label>Tanggal<input v-model="selectedDate" type="date" :disabled="processing" @change="resetResult"></label>
         <label>Jenis nota<select v-model="selectedType" :disabled="processing" @change="resetResult"><option disabled value="">Pilih jenis nota</option><option v-for="type in scanTypes" :key="type" :value="type">{{ typeLabels[type] }}</option></select></label>
@@ -192,10 +192,10 @@ function save(data) {
                     <div v-for="(line,index) in lines" :key="index" class="item-row"><div class="item-heading"><small>Item {{ index + 1 }}</small><button type="button" class="text-link" @click="lines.splice(index,1)">Hapus</button></div>
                         <div class="form-grid"><label class="full">{{ isGoods ? 'Nama barang' : 'Keterangan item' }}<input v-model="line.description" required maxlength="255"></label>
                         <label>Qty<input v-model.number="line.quantity" type="number" min="0.001" step="0.001" required></label>
-                        <label v-if="isGoods">Satuan<input v-model="line.unit" required maxlength="32"></label>
-                        <label v-if="selectedType !== 'Kasbon Barang'">Nominal (Rp)<input v-model.number="line.amount" type="number" min="0" step="1" required></label>
+                        <label v-if="isGoods">Satuan<input v-model="line.unit" :required="selectedType !== 'Kasbon Barang'" maxlength="32"></label>
+                        <label>Harga<input :value="line.amount === '' ? '' : 'Rp ' + Number(line.amount).toLocaleString('id-ID')" inputmode="numeric" required @input="line.amount = $event.target.value.replace(/\D/g, '') === '' ? '' : Number($event.target.value.replace(/\D/g, ''))" placeholder="Rp 0"></label>
                         <small v-if="line.note">{{ line.note }}</small></div>
-                    </div><p v-if="selectedType !== 'Kasbon Barang'" class="item-total">Total <strong>{{ money(total) }}</strong></p>
+                    </div><p class="item-total">Total <strong>{{ money(total) }}</strong></p>
                 </section>
                 <p v-if="Object.keys(errors).length" class="full">{{ Object.values(errors).join(' ') }}</p>
                 <div class="form-actions full"><button type="button" class="secondary" @click="router.visit('/nota')">Batal</button><button type="submit" class="primary" :disabled="!lines.length">Simpan</button></div>

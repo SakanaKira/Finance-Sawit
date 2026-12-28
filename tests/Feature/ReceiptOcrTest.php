@@ -12,6 +12,28 @@ class ReceiptOcrTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_cash_advance_goods_are_recorded_without_stock(): void
+    {
+        $this->post(route('receipts.store'), [
+            'date' => '2026-11-01', 'type' => 'Kasbon Barang', 'party' => 'Budi', 'description' => 'Kasbon pupuk',
+            'items' => [['name' => 'Pupuk', 'quantity' => 2, 'subtotal' => 100000]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('receipts', [
+            'finance_number' => 'KB-20261101-001', 'account_code' => 'KB', 'financial_recorded' => true, 'amount' => 100000,
+        ]);
+        $this->get('/nota')->assertInertia(fn ($page) => $page->where('summary.stock', []));
+    }
+
+    public function test_finance_numbers_are_sequenced_by_account_and_date(): void
+    {
+        $data = ['date' => '2026-11-01', 'type' => 'Pemasukan', 'party' => 'Kebun', 'description' => 'Modal', 'amount' => 1000];
+        $this->post(route('receipts.store'), $data)->assertSessionHasNoErrors();
+        $this->post(route('receipts.store'), $data)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('receipts', ['finance_number' => 'KM-20261101-001', 'financial_recorded' => true]);
+        $this->assertDatabaseHas('receipts', ['finance_number' => 'KM-20261101-002', 'account_code' => 'KM']);
+    }
+
     public function test_inferhub_returns_receipt_lines_without_saving_a_receipt(): void
     {
         config(['services.inferhub.key' => 'test-key', 'services.inferhub.model' => 'mistral-5-flash']);

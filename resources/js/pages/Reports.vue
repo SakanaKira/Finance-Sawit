@@ -30,9 +30,9 @@ const start = ref(latest.slice(0,7) + '-01');
 const end = ref(latest.slice(0,7) + '-' + String(new Date(Number(latest.slice(0,4)), Number(latest.slice(5,7)), 0).getDate()).padStart(2,'0'));
 const type = ref('');
 const page = usePage();
-const reportKind = computed(() => new URL(page.url, 'http://localhost').searchParams.get('jenis') || 'nota');
+const reportKind = computed(() => new URL(page.url, 'http://localhost').searchParams.get('jenis') === 'keuangan' ? 'keuangan' : 'nota');
 const reportTitle = computed(() => ({ keuangan:'Laporan Keuangan', nota:'Laporan Nota', barang:'Laporan Barang' }[reportKind.value] || 'Laporan Nota'));
-const filtered = computed(() => records.filter(r => (!start.value || r.date >= start.value) && (!end.value || r.date <= end.value) && (!type.value || r.type === type.value) && (reportKind.value !== 'keuangan' || (r.financial_recorded && ['Pemasukan','Pengeluaran','Kasbon','Pembelian'].includes(r.type))) && (reportKind.value !== 'barang' || (r.has_goods && ['Pembelian','Persediaan'].includes(r.type)))));
+const filtered = computed(() => records.filter(r => (!start.value || r.date >= start.value) && (!end.value || r.date <= end.value) && (!type.value || r.type === type.value) && (reportKind.value !== 'keuangan' || (r.financial_recorded && r.account_code))));
 const sheets = computed(() => Array.from({ length:Math.ceil(filtered.value.length / 4) }, (_,i) => filtered.value.slice(i*4,i*4+4)));
 async function download(format) {
     if (format === 'PDF') { window.print(); return; }

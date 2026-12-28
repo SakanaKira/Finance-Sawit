@@ -13,7 +13,17 @@ class Receipt extends Model
 
     public const TYPES = ['Pemasukan', 'Pengeluaran', 'Kasbon', 'Pembelian', 'Panen', 'Persediaan', 'Kasbon Barang', 'Tanggungan'];
 
-    protected $fillable = ['number', 'date', 'type', 'party', 'description', 'amount', 'paid', 'item', 'quantity', 'unit', 'block', 'movement', 'image_path', 'items', 'has_goods', 'financial_recorded', 'ocr_lines'];
+    public const FINANCE_ACCOUNTS = [
+        'Pemasukan' => 'KM', 'Pengeluaran' => 'KP', 'Pembelian' => 'KP', 'Tanggungan' => 'KP',
+        'Kasbon' => 'KK', 'Kasbon Barang' => 'KB', 'Panen' => 'KH',
+    ];
+
+    public const RECEIPT_CODES = [
+        'Pembelian' => 'NB', 'Pemasukan' => 'NM', 'Kasbon' => 'NK',
+        'Kasbon Barang' => 'NKB', 'Tanggungan' => 'NT',
+    ];
+
+    protected $fillable = ['number', 'finance_number', 'account_code', 'date', 'type', 'party', 'description', 'amount', 'paid', 'item', 'quantity', 'unit', 'block', 'movement', 'image_path', 'items', 'has_goods', 'financial_recorded', 'ocr_lines'];
 
     protected $hidden = ['image_path'];
 
