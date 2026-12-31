@@ -82,7 +82,7 @@ async function imageBytes(source) {
 }
 
 function lines(element) {
-    return element.innerText.split('\n').map(line => line.trim()).filter(Boolean).join('\n');
+    return (element?.innerText || '').split('\n').map(line => line.trim()).filter(Boolean).join('\n');
 }
 
 export function notaPages(element) {
@@ -90,16 +90,18 @@ export function notaPages(element) {
         const heading = lines(sheet.querySelector('.nota-paper-heading, .sheet-heading'));
         const cards = [...sheet.querySelectorAll('.paper-receipt')].map(card => ({
             text:lines(card), image:card.querySelector('img')?.src, role:'card', title:card.querySelector('h3')?.innerText,
+            number:card.querySelector('.receipt-number-line')?.innerText, date:card.querySelector('.receipt-date-line')?.innerText,
         }));
         const signatures = [...sheet.querySelectorAll('.lpj-signatures > div')].map(cell => ({ text:lines(cell), role:'signature' }));
-        const rows = [[{ text:heading, span:2, role:'heading' }]];
+        const rows = heading ? [[{ text:heading, span:2, role:'heading' }]] : [];
         for (let i = 0; i < 4; i += 2) {
             rows.push([cards[i] || { text:'', role:'card' }, cards[i + 1] || { text:'', role:'card' }]);
         }
         if (signatures.length) {
             rows.push(signatures);
         }
-        rows.push([{ text:lines(sheet.querySelector('.sheet-footer')), span:2, role:'footer' }]);
+        const footer = lines(sheet.querySelector('.sheet-footer'));
+        if (footer) rows.push([{ text:footer, span:2, role:'footer' }]);
         return rows;
     });
 }
@@ -122,16 +124,17 @@ const drawingNamespace = 'http://schemas.openxmlformats.org/drawingml/2006/main'
 const sheetNamespace = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 
 function wordImage(id, image) {
-    const width = Math.round(1100000 * image.width / Math.max(image.width, image.height));
-    const height = Math.round(1100000 * image.height / Math.max(image.width, image.height));
+    const scale = Math.min(2988000 / image.width, 2520000 / image.height);
+    const width = Math.round(image.width * scale);
+    const height = Math.round(image.height * scale);
     return `<w:p><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="${width}" cy="${height}"/><wp:docPr id="${id}" name="Foto ${id}"/><a:graphic xmlns:a="${drawingNamespace}"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="Foto"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${width}" cy="${height}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
 }
 
 function wordDocument(pages, images) {
     let body = '';
     const columns = Math.max(2, ...pages.flatMap(rows => rows.map(row => row.reduce((sum, cell) => sum + (cell.span || 1), 0))));
-    const width = columns > 2 ? 14500 : 9000;
     const noteLayout = pages.some(rows => rows.some(row => row.some(cell => cell.role === 'card')));
+    const width = noteLayout ? 11112 : columns > 2 ? 14500 : 9000;
     for (const [pageIndex, rows] of pages.entries()) {
         if (pageIndex) {
             body += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
@@ -141,21 +144,26 @@ function wordDocument(pages, images) {
             '</w:tblBorders></w:tblPr><w:tblGrid>' + `<w:gridCol w:w="${Math.floor(width / columns)}"/>`.repeat(columns) + '</w:tblGrid>';
         for (const [rowIndex, row] of rows.entries()) {
             const role = row[0]?.role;
-            const height = ({ heading:850, card:2400, signature:1250, footer:300 })[role];
+            const height = ({ heading:850, card:noteLayout ? 5900 : 2400, signature:1250, footer:300 })[role];
             body += '<w:tr><w:trPr><w:cantSplit/>' + (height ? `<w:trHeight w:val="${height}" w:hRule="atLeast"/>` : '') + '</w:trPr>';
             for (const cell of row) {
                 const span = cell.span || 1;
                 const image = images.get(cell);
                 const signature = cell.role === 'signature';
                 body += `<w:tc><w:tcPr><w:tcW w:w="${Math.floor(width / columns) * span}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ''}<w:vAlign w:val="top"/></w:tcPr>`;
-                if (image) {
-                    body += wordImage(image.id, image);
+                const leading = cell.role === 'card' && cell.date ? [cell.date, cell.number].filter(Boolean) : [];
+                for (const line of leading) {
+                    body += `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:sz w:val="18"/>${line === cell.date ? '<w:b/>' : ''}</w:rPr><w:t>${xml(line)}</w:t></w:r></w:p>`;
                 }
-                body += cell.text.split('\n').map((line, lineIndex) => {
-                    const centered = rowIndex === 0 || signature || cell.role === 'footer';
-                    const spacing = signature && lineIndex === 1 ? 600 : 60;
-                    const bold = (rowIndex === 0 && lineIndex === 0) || cell.header || line === cell.title || (signature && lineIndex === 1);
-                    return `<w:p><w:pPr><w:spacing w:after="60" w:before="${spacing}"/>${centered ? '<w:jc w:val="center"/>' : ''}</w:pPr><w:r>${bold ? '<w:rPr><w:b/></w:rPr>' : ''}<w:t xml:space="preserve">${xml(line)}</w:t></w:r></w:p>`;
+                if (image) {
+                    body += wordImage(image.id, image).replace('<w:p>', '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
+                }
+                const content = leading.length ? cell.text.split('\n').filter(line => !leading.includes(line)) : cell.text.split('\n');
+                body += content.map((line, lineIndex) => {
+                    const centered = cell.role === 'heading' || signature || cell.role === 'footer';
+                    const spacing = signature && lineIndex === 1 ? 600 : noteLayout ? 0 : 60;
+                    const bold = (cell.role === 'heading' && lineIndex === 0) || cell.header || line === cell.title || (signature && lineIndex === 1);
+                    return `<w:p><w:pPr><w:spacing w:after="${noteLayout ? 20 : 60}" w:before="${spacing}"/>${centered ? '<w:jc w:val="center"/>' : ''}</w:pPr><w:r><w:rPr>${bold ? '<w:b/>' : ''}${noteLayout ? '<w:sz w:val="16"/>' : ''}</w:rPr><w:t xml:space="preserve">${xml(line)}</w:t></w:r></w:p>`;
                 }).join('') + '</w:tc>';
             }
             body += '</w:tr>';
@@ -163,7 +171,8 @@ function wordDocument(pages, images) {
         body += '</w:tbl>';
     }
     const pageSize = columns > 2 ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>' : '<w:pgSz w:w="11906" w:h="16838"/>';
-    return declaration + `<w:document xmlns:w="${wordNamespace}" xmlns:r="${officeRelationships}"><w:body>${body}<w:sectPr>${pageSize}<w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr></w:body></w:document>`;
+    const margin = noteLayout ? 397 : 720;
+    return declaration + `<w:document xmlns:w="${wordNamespace}" xmlns:r="${officeRelationships}"><w:body>${body}<w:sectPr>${pageSize}<w:pgMar w:top="${margin}" w:right="${margin}" w:bottom="${margin}" w:left="${margin}"/></w:sectPr></w:body></w:document>`;
 }
 
 function columnName(index) {

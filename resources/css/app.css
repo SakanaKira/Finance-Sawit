@@ -134,6 +134,8 @@ td small { display:block; color:#819083; font-size:11px; margin-top:2px; }
 .scan-selection { position:absolute; border:2px solid #27834a; background:rgba(56, 150, 80, .15); pointer-events:none; box-sizing:border-box; }
 .scan-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
 .scan-actions p { flex-basis:100%; }
+.scan-enhancement { display:flex; align-items:center; gap:8px; margin:10px 0; font-size:13px; }
+.scan-enhancement input { width:16px; height:16px; accent-color:#286b40; }
 .ocr-results table { width:100%; border-collapse:collapse; }
 .ocr-results th,.ocr-results td { text-align:left; padding:10px 8px; border-bottom:1px solid #dce5dc; vertical-align:top; }
 .ocr-results th { font-weight:600; }
@@ -235,6 +237,11 @@ td small { display:block; color:#819083; font-size:11px; margin-top:2px; }
 .nav-group { display:flex; flex-direction:column; gap:3px; }
 .nav-group .nav-label { margin:15px 12px 7px; text-transform:uppercase; }
 .nav-group .nav-item { min-height:36px; }
+.master-toggle { width:100%; text-align:left; }
+.master-chevron { margin-left:auto; font-size:16px; }
+.master-submenu { display:flex; flex-direction:column; padding:2px 0 4px 35px; gap:2px; }
+.master-subitem { display:block; padding:8px 10px; border-radius:7px; color:#c5d9ca; font-size:13px; text-decoration:none; }
+.master-subitem:hover, .master-subitem.selected { background:#ffffff18; color:white; }
 .brand,.sidebar-bottom { flex-shrink:0; }
 .collapsed .grouped-nav { margin-top:10px; }
 .collapsed .nav-group + .nav-group { border-top:1px solid #ffffff20; margin-top:8px; padding-top:8px; }
@@ -287,12 +294,14 @@ td small { display:block; color:#819083; font-size:11px; margin-top:2px; }
 @media(max-width:650px) { .lpj-columns { grid-template-columns:1fr; } .lpj-column + .lpj-column { border-left:0; border-top:1px dashed #809580; } }
 .lpj-heading { flex-direction:row; align-items:flex-end; text-align:left; }
 @media(max-width:650px) { .lpj-heading { flex-direction:column; align-items:flex-start; } }
-.nota-paper { max-width:900px; margin-inline:auto; border:1px solid #8c9a8b; border-radius:3px; padding:0; }
+.nota-paper { width:19.6cm; max-width:100%; margin-inline:auto; border:1px solid #8c9a8b; border-radius:3px; padding:0; }
 .nota-paper-heading { display:flex; flex-direction:column; align-items:center; text-align:center; gap:3px; padding:14px; border-bottom:1px solid #8c9a8b; color:#294232; font-size:12px; }
 .nota-paper-heading strong { font-size:16px; letter-spacing:.5px; }
 .nota-paper .receipt-grid { margin:0; gap:0; border-bottom:1px solid #8c9a8b; }
 .nota-paper .paper-receipt { border:0; border-radius:0; min-height:180px; padding:16px; overflow-wrap:anywhere; }
-.nota-paper .paper-receipt img { display:block; width:100%; height:260px; max-height:none; object-fit:contain; margin:0 0 12px; }
+.nota-paper .paper-receipt img { display:block; width:auto; height:auto; max-width:min(100%,8.3cm); max-height:7cm; object-fit:contain; margin:0 auto 2mm; }
+.receipt-paper-meta { text-align:center; margin-bottom:6px; }
+.receipt-paper-meta .receipt-date-line { font-weight:700; }
 .nota-paper .paper-receipt:nth-child(odd) { border-right:1px dashed #9bab9b; }
 .nota-paper .paper-receipt:nth-child(n+3) { border-top:1px dashed #9bab9b; }
 .nota-paper .lpj-signatures { margin:0; border:0; }
@@ -307,7 +316,12 @@ td small { display:block; color:#819083; font-size:11px; margin-top:2px; }
     .signature-settings { border-left:0; border-top:1px solid #dce5dc; padding:14px 0 0; width:100%; }
 }
 @media print {
-    .nota-paper { max-width:none; break-after:page; }
-    .nota-paper .paper-receipt { break-inside:avoid; }
-    .nota-paper .paper-receipt img { height:65mm; }
+    @page nota { size:A4 portrait; margin:0.7cm; }
+    .nota-paper { page:nota; width:19.6cm; max-width:100%; break-after:page; padding:0; border:0; }
+    .nota-paper .receipt-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+    .nota-paper .paper-receipt { min-width:0; min-height:0; break-inside:avoid; padding:2mm; font-size:9pt; line-height:1.15; }
+    .nota-paper .paper-receipt img { width:auto; height:auto; max-width:8.3cm; max-height:7cm; margin:0 auto 2mm; }
+    .nota-paper .paper-receipt p, .nota-paper .paper-receipt small, .nota-paper .paper-receipt h3 { font-size:9pt; line-height:1.15; }
+    .nota-paper .paper-receipt hr { margin:1mm 0; }
+    .nota-paper .lpj-signatures strong { margin-top:8mm; }
 }

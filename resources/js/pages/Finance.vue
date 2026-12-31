@@ -1,13 +1,19 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { records, money, dateLabel } from '../demo';
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage, router } from '@inertiajs/vue3';
 const direction = ref('all');
+const currentPage = usePage();
 const start = ref('');
 const end = ref('');
 const search = ref('');
 const status = ref('');
 const page = ref(1);
+watch(() => currentPage.url, url => {
+    const selected = new URL(url, 'http://localhost').searchParams.get('arah');
+    direction.value = ['in', 'out'].includes(selected) ? selected : 'all';
+    page.value = 1;
+}, { immediate:true });
 const filtered = computed(() => records.filter(r => r.financial_recorded && ['Pemasukan','Pengeluaran','Pembelian','Kasbon','Kasbon Barang','Panen','Tanggungan'].includes(r.type)
     && (direction.value === 'all' || (direction.value === 'in' ? r.type === 'Pemasukan' : r.type !== 'Pemasukan'))
     && (!start.value || r.date >= start.value) && (!end.value || r.date <= end.value)
@@ -16,10 +22,13 @@ const filtered = computed(() => records.filter(r => r.financial_recorded && ['Pe
 const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / 10)));
 const rows = computed(() => filtered.value.slice((Math.min(page.value,pages.value)-1)*10, Math.min(page.value,pages.value)*10));
 function resetPage() { page.value = 1; }
+function selectDirection(value) {
+    router.get('/keuangan', value === 'all' ? {} : { arah:value }, { preserveState:true, preserveScroll:true });
+}
 </script>
 <template>
     <div class="page-heading"><div><div class="eyebrow"><span></span> MANAJEMEN</div><h1>Keuangan</h1><p>Daftar transaksi kas kebun.</p></div></div>
-    <div class="finance-tabs"><button v-for="[key,label] in [['all','Semua transaksi'],['in','Kas masuk'],['out','Kas keluar']]" :key="key" :class="{ selected:direction === key }" @click="direction = key; resetPage()">{{ label }}</button></div>
+    <div class="finance-tabs"><button v-for="[key,label] in [['all','Semua transaksi'],['in','Uang masuk'],['out','Uang keluar']]" :key="key" :class="{ selected:direction === key }" @click="selectDirection(key)">{{ label }}</button></div>
     <section class="panel padded finance-filters">
         <label>Dari tanggal<input v-model="start" type="date" @change="resetPage"></label>
         <label>Sampai tanggal<input v-model="end" type="date" @change="resetPage"></label>

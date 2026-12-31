@@ -10,7 +10,8 @@ import Reports from './Reports.vue';
 import Operations from './Operations.vue';
 import Finance from './Finance.vue';
 import FinanceManagement from './FinanceManagement.vue';
-const props = defineProps({ section: String, receipts: Array, summary: Object, inferHubConfigured: Boolean });
+import MasterData from './MasterData.vue';
+const props = defineProps({ section: String, receipts: Array, masterData: Array, summary: Object, inferHubConfigured: Boolean });
 watch(() => props.receipts, (receipts) => { records.splice(0, records.length, ...(receipts || [])); }, { immediate: true });
 watch(() => props.summary, value => { if (value) Object.assign(summary, value); }, { immediate:true });
 const collapsed = ref(false);
@@ -22,9 +23,10 @@ function toggle() {
 </script>
 <template>
     <div class="app-shell" :class="{ 'is-collapsed': collapsed }">
-        <AppSidebar :section="section" :collapsed="collapsed" :mobile-open="mobileOpen" @close="mobileOpen = false" />
+        <AppSidebar :section="section" :collapsed="collapsed" :mobile-open="mobileOpen" @close="mobileOpen = false" @expand="toggle" />
         <div class="main-shell"><AppHeader @toggle="toggle" /><main class="content">
             <Dashboard v-if="section === 'dashboard'" />
+            <MasterData v-else-if="section === 'master-data'" :entries="masterData || []" />
             <Notes v-else-if="section === 'nota'" />
             <FinanceManagement v-else-if="section === 'manajemen-keuangan'" />
             <Finance v-else-if="section === 'keuangan'" />

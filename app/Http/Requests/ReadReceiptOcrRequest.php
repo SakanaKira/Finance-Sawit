@@ -16,6 +16,7 @@ class ReadReceiptOcrRequest extends FormRequest
     {
         return [
             'photo' => ['required', 'file', 'mimes:jpeg,png,webp', 'max:5120'],
+            'full_photo' => ['nullable', 'file', 'mimes:jpeg,png,webp', 'max:5120'],
         ];
     }
 }

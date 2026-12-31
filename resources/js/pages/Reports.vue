@@ -68,19 +68,21 @@ async function download(format) {
     <FinancialReport v-if="reportKind === 'keuangan' && filtered.length" ref="financeReport" :rows="filtered" :start="start" :end="end" />
     <div v-if="reportKind !== 'keuangan'" ref="reportPreview">
     <section v-for="(sheet,i) in sheets" :key="i" class="report-sheet" :class="{ 'nota-paper': reportKind === 'nota' }">
-        <div v-if="reportKind === 'nota'" class="nota-paper-heading"><strong>LAPORAN NOTA KEBUN</strong><span>Estate Sungai Lestari</span><span>Periode {{ start }} – {{ end }}</span></div>
-        <div v-else class="sheet-heading"><b>LAPORAN BARANG</b><span>Estate Sungai Lestari · {{ start }} – {{ end }}</span></div>
+        <div v-if="reportKind === 'nota' && i === 0" class="nota-paper-heading"><strong>LAPORAN NOTA KEBUN</strong><span>Estate Sungai Lestari</span><span>Periode {{ start }} – {{ end }}</span></div>
+        <div v-else-if="reportKind !== 'nota'" class="sheet-heading"><b>LAPORAN BARANG</b><span>Estate Sungai Lestari · {{ start }} – {{ end }}</span></div>
         <div class="receipt-grid"><article v-for="r in sheet" :key="r.id" class="paper-receipt">
+            <div class="receipt-paper-meta"><p class="receipt-date-line">NOTA TANGGAL : {{ r.date.split('-').reverse().join('-') }}</p><p class="receipt-number-line">{{ r.number }}</p></div>
             <img v-if="r.image" :src="r.image" :alt="'Foto nota ' + r.number">
+            <p v-else class="receipt-no-photo">TIDAK ADA FOTO</p>
             <small>NOTA OPERASIONAL · {{ r.type }}</small><h3>{{ r.party }}</h3><hr>
-            <p>No. Nota: {{ r.number }}</p><p>Tanggal: {{ dateLabel(r.date) }}</p><p>Keterangan: {{ r.description }}</p>
+            <p>Keterangan: {{ r.description || '-' }}</p>
             <div v-if="reportKind !== 'nota' && r.items?.length" class="report-items"><p v-for="(item,index) in r.items" :key="index">{{ item.name }} · {{ item.quantity }} {{ item.unit }} <span v-if="r.type === 'Pembelian'">· {{ money(item.subtotal) }}</span></p></div>
             <p v-else-if="reportKind !== 'nota' && (r.type === 'Pembelian' || r.type === 'Persediaan')">{{ r.item }} · {{ r.quantity }} {{ r.unit }}</p>
             <p v-if="r.type === 'Panen'">Blok {{ r.block }} · {{ r.quantity }} {{ r.unit }}</p>
             <strong v-if="!['Panen','Persediaan'].includes(r.type)">{{ money(r.amount) }}</strong>
         </article></div>
-        <div v-if="reportKind === 'nota'" class="lpj-signatures"><div>Disiapkan oleh<strong>{{ preparedBy || '________________' }}</strong></div><div>Disetujui oleh<strong>{{ approvedBy || '________________' }}</strong><span>PEMILIK</span></div></div>
-        <div class="sheet-footer">Halaman {{ i+1 }} / {{ sheets.length }}</div>
+        <div v-if="reportKind === 'nota' && i === sheets.length - 1" class="lpj-signatures"><div>Disiapkan oleh<strong>{{ preparedBy || '________________' }}</strong></div><div>Disetujui oleh<strong>{{ approvedBy || '________________' }}</strong><span>PEMILIK</span></div></div>
+        <div v-if="reportKind !== 'nota' || i === sheets.length - 1" class="sheet-footer">Halaman {{ i+1 }} / {{ sheets.length }}</div>
     </section>
     </div>
     <p v-if="!sheets.length" class="empty">Tidak ada nota pada periode ini.</p>

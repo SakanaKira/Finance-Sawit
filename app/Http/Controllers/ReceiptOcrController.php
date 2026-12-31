@@ -17,7 +17,7 @@ class ReceiptOcrController extends Controller
         }
 
         try {
-            return response()->json($reader->read($request->file('photo')));
+            return response()->json($reader->read($request->file('photo'), $request->file('full_photo')));
         } catch (ConnectionException) {
             return response()->json(['message' => 'Koneksi ke InferHub gagal. Periksa penggunaan sebelum mencoba lagi.'], 502);
         } catch (RuntimeException $exception) {

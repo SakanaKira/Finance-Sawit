@@ -6,10 +6,20 @@ import AppIcon from '../components/AppIcon.vue';
 import ReceiptForm from '../components/ReceiptForm.vue';
 import { submitReceipt } from '../receipts';
 import { typeLabels, money } from '../demo';
+import { preprocessReceipt } from '../receiptPreprocessing';
 defineProps({ inferHubConfigured: Boolean });
 const errors = ref({});
 const today = () => { const now = new Date(); return [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-'); };
 const image = ref('');
+const originalImage = ref('');
+const enhancedImage = ref('');
+const binaryImage = ref('');
+const previewMode = ref('original');
+const corrected = ref(false);
+const preparing = ref(false);
+let originalFile = null;
+let enhancedFile = null;
+let binaryFile = null;
 const emptyForm = () => ({ date:today(), type:'', party:'', description:'', amount:0, has_goods:false, items:[] });
 const form = ref(emptyForm());
 const scanTypes = ['Pembelian', 'Panen', 'Kasbon', 'Kasbon Barang', 'Tanggungan', 'Pemasukan'];
@@ -103,26 +113,51 @@ function readImage(file) {
     });
 }
 async function load(file) {
-    if (!file || processing.value) return;
+    if (!file || processing.value || preparing.value) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
         message.value = 'Pilih gambar JPG, PNG, atau WebP maksimal 5 MB.';
         return;
     }
+    preparing.value = true;
     try {
-        image.value = await readImage(file);
-        selectedFile = file;
+        originalImage.value = await readImage(file);
+        originalFile = file;
+        try {
+            const result = await preprocessReceipt(file);
+            enhancedFile = result.enhanced;
+            binaryFile = result.binary;
+            corrected.value = result.corrected;
+            enhancedImage.value = await readImage(enhancedFile);
+            binaryImage.value = await readImage(binaryFile);
+            previewMode.value = 'original';
+        } catch {
+            enhancedFile = file;
+            enhancedImage.value = originalImage.value;
+            binaryFile = file;
+            binaryImage.value = originalImage.value;
+            corrected.value = false;
+            previewMode.value = 'original';
+        }
+        switchPreview();
         selection.value = null;
         selectionStart = null;
         recognizedText.value = '';
         scanCost.value = null;
-        message.value = 'Tekan Baca dengan InferHub, atau pilih area tabel terlebih dahulu.';
+        resetResult();
+        message.value = 'Foto siap. Tekan Scan nota untuk membaca seluruh isi, atau pilih area tertentu.';
         form.value = emptyForm();
         revision.value++;
     } catch {
         message.value = 'Foto gagal dimuat.';
     } finally {
+        preparing.value = false;
         if (fileInput.value) fileInput.value.value = '';
     }
+}
+function switchPreview() {
+    image.value = { original:originalImage.value, enhanced:enhancedImage.value, binary:binaryImage.value }[previewMode.value];
+    selectedFile = { original:originalFile, enhanced:enhancedFile, binary:binaryFile }[previewMode.value];
+    selection.value = null;
 }
 async function scanSelection() {
     if (!selectedFile || processing.value || !selectedDate.value || !selectedType.value) return;
@@ -136,8 +171,13 @@ async function scanSelection() {
         const region = await croppedImage(selectedFile, selection.value);
         const upload = new FormData();
         upload.append('photo', region, selection.value ? 'tabel.jpg' : selectedFile.name);
+        if (selection.value || (corrected.value && previewMode.value !== 'original')) upload.append('full_photo', originalFile);
         const { data } = await axios.post('/receipt-ocr', upload, { headers:{ Accept:'application/json' } });
-        lines.value = data.items.map(item => ({ description:item.description || '', amount:item.amount ?? '', note:item.note || '', quantity:item.quantity ?? 1, unit:'' }));
+        if (/^\d{4}-\d{2}-\d{2}$/.test(data.date || '')) selectedDate.value = data.date;
+        party.value = data.party || '';
+        description.value = data.description || '';
+        lines.value = data.items.map(item => ({ description:item.description || '', amount:item.amount ?? '', note:item.note || '', quantity:item.quantity ?? 1, unit:item.unit || '' }));
+        goods.value = selectedType.value === 'Pembelian' && lines.value.length > 0;
         scanCost.value = data.cost ?? null;
         message.value = 'Pembacaan selesai. Periksa keterangan dan nominal setiap baris sebelum menyimpan.';
     } catch (error) {
@@ -148,7 +188,7 @@ async function scanSelection() {
     }
 }
 function save(data) {
-    submitReceipt({ ...data, image:image.value, source:'scan' }, {
+    submitReceipt({ ...data, image:originalImage.value, source:'scan' }, {
         onSuccess: () => router.visit('/nota'),
         onError: value => errors.value = value,
     });
@@ -161,6 +201,15 @@ function save(data) {
     </div></section>
     <div class="scan-grid">
         <section class="panel padded"><h2>Foto Nota</h2><p class="muted">Pilih gambar atau tarik ke area di bawah.</p>
+            <p v-if="preparing" role="status" class="muted">Memperjelas foto…</p>
+            <label v-if="enhancedImage" class="scan-enhancement">Tampilan untuk OCR
+                <select v-model="previewMode" :disabled="processing || preparing" @change="switchPreview">
+                    <option value="original">Foto asli (disarankan)</option>
+                    <option value="enhanced">Foto diperjelas</option>
+                    <option value="binary">Hitam putih adaptif</option>
+                </select>
+            </label>
+            <p v-if="enhancedImage && previewMode !== 'original'" class="muted">{{ corrected ? 'Tepi nota terdeteksi dan perspektif diluruskan.' : 'Tepi nota belum terdeteksi dengan cukup jelas.' }}</p>
             <div class="dropzone" :class="{ dragging }" @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false" @drop.prevent="dragging = false; load($event.dataTransfer.files[0])">
                 <div v-if="image" class="scan-image" @pointerdown.prevent="startSelection" @pointermove="updateSelection" @pointerup="endSelection" @pointercancel="selectionStart = null">
                     <img :src="image" alt="Preview foto nota" draggable="false">
@@ -171,7 +220,7 @@ function save(data) {
                 <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="load($event.target.files[0])">
             </div>
             <div v-if="image" class="scan-actions">
-                <p class="muted">Pilihan area bersifat opsional. Tarik pada foto untuk memilih baris tabel dan kolom jumlah.</p>
+                <p class="muted">Nota tanpa tabel dapat langsung dipindai. Untuk membaca bagian tertentu, tarik pada foto untuk memilih area.</p>
                 <p class="muted">Area terpilih dikirim ke InferHub dan menggunakan saldo API.</p>
                 <p v-if="!inferHubConfigured" class="muted">InferHub belum dikonfigurasi. Isi INFERHUB_API_KEY di .env server.</p>
                 <button type="button" class="primary" :disabled="processing || !inferHubConfigured || !selectedDate || !selectedType" @click="scanSelection">Scan nota</button>
@@ -186,14 +235,13 @@ function save(data) {
             <form v-if="selectedType && !processing" class="form-grid" @submit.prevent="saveScan">
                 <label class="full">Nama pihak<input v-model="party" required maxlength="255"></label>
                 <label class="full">Keterangan<input v-model="description" required maxlength="255"></label>
-                <label v-if="selectedType === 'Pembelian'" class="full">Barang pada nota<select v-model="goods"><option :value="false">Tidak ada barang</option><option :value="true">Ada barang</option></select></label>
                 <section class="full item-section"><div class="item-heading"><strong>Daftar item</strong><button type="button" class="secondary" @click="lines.push({ description:'', amount:'', note:'', quantity:1, unit:'' })">+ Tambah item</button></div>
                     <p v-if="!lines.length" class="muted">Daftar item akan terisi setelah scan.</p>
                     <div v-for="(line,index) in lines" :key="index" class="item-row"><div class="item-heading"><small>Item {{ index + 1 }}</small><button type="button" class="text-link" @click="lines.splice(index,1)">Hapus</button></div>
                         <div class="form-grid"><label class="full">{{ isGoods ? 'Nama barang' : 'Keterangan item' }}<input v-model="line.description" required maxlength="255"></label>
                         <label>Qty<input v-model.number="line.quantity" type="number" min="0.001" step="0.001" required></label>
-                        <label v-if="isGoods">Satuan<input v-model="line.unit" :required="selectedType !== 'Kasbon Barang'" maxlength="32"></label>
-                        <label>Harga<input :value="line.amount === '' ? '' : 'Rp ' + Number(line.amount).toLocaleString('id-ID')" inputmode="numeric" required @input="line.amount = $event.target.value.replace(/\D/g, '') === '' ? '' : Number($event.target.value.replace(/\D/g, ''))" placeholder="Rp 0"></label>
+                        <label v-if="isGoods">Satuan<input v-model="line.unit" maxlength="32" placeholder="Contoh: pcs, botol"></label>
+                        <label>Jumlah harga item<input :value="line.amount === '' ? '' : 'Rp ' + Number(line.amount).toLocaleString('id-ID')" inputmode="numeric" required @input="line.amount = $event.target.value.replace(/\D/g, '') === '' ? '' : Number($event.target.value.replace(/\D/g, ''))" placeholder="Rp 0"></label>
                         <small v-if="line.note">{{ line.note }}</small></div>
                     </div><p class="item-total">Total <strong>{{ money(total) }}</strong></p>
                 </section>

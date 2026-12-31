@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Receipt;
+use App\Models\MasterData;
 use Illuminate\Database\Eloquent\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -16,6 +17,7 @@ class WorkspaceController extends Controller
         return Inertia::render('Workspace', [
             'section' => $section,
             'receipts' => $receipts,
+            'masterData' => MasterData::query()->orderBy('category')->orderBy('name')->get(),
             'summary' => $this->summarize($receipts),
             'inferHubConfigured' => (bool) config('services.inferhub.key'),
         ]);

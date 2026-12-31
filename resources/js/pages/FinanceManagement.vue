@@ -53,7 +53,7 @@ function remove() {
         <section class="panel padded finance-management-detail">
             <h2>Detail Keuangan · {{ selected.finance_number }}</h2>
             <div class="document-info"><div v-for="[label,value] in [['Tanggal',dateLabel(selected.date)],['Nama keuangan',financeAccounts[selected.account_code]],['Pihak',selected.party],['Uraian',selected.description],['Unit',selected.unit || selected.items?.map(item => item.unit).filter(Boolean).join(' / ')],['Blok',selected.block],['Nominal',money(selected.amount)]]" :key="label"><small>{{ label }}</small><strong>{{ value || '—' }}</strong></div>
-                <div v-if="selected.type === 'Kasbon'"><small>Status pembayaran</small><strong>{{ selected.paid ? 'Telah dibayar' : 'Belum dibayar' }}</strong></div>
+                <div><small>Status pembayaran</small><strong>{{ selected.paid ? 'Lunas' : 'Belum dibayar' }}</strong></div>
             </div>
             <section v-if="selected.items?.length || selected.ocr_lines?.length" class="item-section" style="margin-top:18px"><h3>Daftar item</h3>
                 <div class="table-scroll"><table><thead><tr><th>Uraian</th><th>Qty</th><th>Unit</th><th>Blok</th><th>Harga</th></tr></thead>
@@ -72,13 +72,13 @@ function remove() {
             <label>Pihak<input v-model="filterParty" placeholder="Cari nama pihak"></label>
             <button type="button" class="secondary" @click="search = ''; filterDate = ''; filterAccount = ''; filterParty = ''">Reset filter</button>
         </section>
-        <section class="panel table-scroll"><table><thead><tr><th>Nomor nota</th><th>Tanggal</th><th>Jenis</th><th>Pihak</th><th>Nominal</th><th>Status pencatatan</th><th>Aksi</th></tr></thead>
-            <tbody><tr v-for="r in rows" :key="r.id"><td><button class="receipt-number" @click="selected = r">{{ r.finance_number }}</button></td><td>{{ dateLabel(r.date) }}</td><td>{{ financeAccounts[r.account_code] }}</td><td>{{ r.party }}</td><td>{{ money(r.amount) }}</td><td><span class="badge pemasukan">Tercatat</span></td><td><div class="flex gap-2"><button class="text-link" @click="selected = r">Lihat</button><button class="text-link" @click="open('Edit', r)">Edit</button></div></td></tr>
+        <section class="panel table-scroll"><table><thead><tr><th>Nomor nota</th><th>Tanggal</th><th>Jenis</th><th>Pihak</th><th>Nominal</th><th>Status pembayaran</th><th>Aksi</th></tr></thead>
+            <tbody><tr v-for="r in rows" :key="r.id"><td><button class="receipt-number" @click="selected = r">{{ r.finance_number }}</button></td><td>{{ dateLabel(r.date) }}</td><td>{{ financeAccounts[r.account_code] }}</td><td>{{ r.party }}</td><td>{{ money(r.amount) }}</td><td><span class="badge" :class="r.paid ? 'pemasukan' : 'pembelian'">{{ r.paid ? 'Lunas' : 'Belum dibayar' }}</span></td><td><div class="flex gap-2"><button class="text-link" @click="selected = r">Lihat</button><button class="text-link" @click="open('Edit', r)">Edit</button></div></td></tr>
             <tr v-if="!rows.length"><td colspan="7" class="empty">Belum ada pencatatan keuangan.</td></tr></tbody>
         </table></section>
     </template>
     <AppModal v-if="modal" :title="modal === 'Edit' ? 'Edit transaksi' : modal === 'Tambah Nota' ? 'Tambah transaksi' : modal" @close="modal = ''">
-        <ReceiptForm v-if="modal !== 'Hapus'" :initial="current" :errors="errors" :allowed-types="types" @save="save" @cancel="modal = ''" />
+        <ReceiptForm v-if="modal !== 'Hapus'" :initial="current" :errors="errors" :allowed-types="types" show-payment-status @save="save" @cancel="modal = ''" />
         <div v-else><p>Hapus pencatatan keuangan {{ current.number }}? Nota asal tetap tersimpan.</p><div class="form-actions"><button class="secondary" @click="modal = ''">Batal</button><button class="danger" :disabled="busy" @click="remove">Hapus pencatatan</button></div></div>
     </AppModal>
 </template>
